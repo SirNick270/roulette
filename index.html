@@ -1,0 +1,2967 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roulette — play with friends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --cream:    #F7F3EE;
+  --paper:    #EDE8E0;
+  --dust:     #D9D0C3;
+  --smoke:    #B8B0A4;
+  --charcoal: #2C2825;
+  --ink:      #1A1714;
+
+  /* pastel accents */
+  --rose:     #F2C4C4;
+  --rose-d:   #D9907B;
+  --sage:     #C4D9C4;
+  --sage-d:   #6B9E6B;
+  --sky:      #C4D4E8;
+  --sky-d:    #6B8DB8;
+  --sand:     #E8D9C4;
+  --sand-d:   #B8935A;
+  --lavender: #D8C4E8;
+  --lav-d:    #9B6BB8;
+  --mint:     #C4E8D9;
+  --mint-d:   #4D9E7A;
+
+  /* roulette number colors */
+  --red-num:  #E8958A;
+  --blk-num:  #3A3532;
+  --grn-num:  #7BAD7B;
+
+  --radius-sm: 6px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-xl: 40px;
+
+  --shadow-soft: 0 2px 20px rgba(44,40,37,0.08);
+  --shadow-card: 0 4px 40px rgba(44,40,37,0.12);
+  --shadow-deep: 0 12px 60px rgba(44,40,37,0.18);
+
+  --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+  --spring:    0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: 'Instrument Sans', sans-serif;
+  background: var(--cream);
+  color: var(--charcoal);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   BACKGROUND TEXTURE
+   ============================================================ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(242,196,196,0.18) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(196,212,232,0.18) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(216,196,232,0.10) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
+h1, h2, h3 { font-family: 'DM Serif Display', serif; font-weight: 400; line-height: 1.1; }
+h1 { font-size: clamp(2.4rem, 5vw, 4rem); }
+h2 { font-size: clamp(1.6rem, 3vw, 2.4rem); }
+h3 { font-size: clamp(1.2rem, 2vw, 1.6rem); }
+
+.mono { font-family: 'DM Mono', monospace; }
+
+/* ============================================================
+   LAYOUT WRAPPERS
+   ============================================================ */
+#app {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+.screen {
+  display: none;
+  min-height: 100vh;
+  animation: fadeIn 0.4s ease both;
+}
+.screen.active { display: flex; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border: none;
+  border-radius: var(--radius-xl);
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  position: relative;
+  overflow: hidden;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0);
+  transition: background 0.2s;
+}
+.btn:hover::after { background: rgba(255,255,255,0.15); }
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--charcoal);
+  color: var(--cream);
+  box-shadow: 0 2px 12px rgba(44,40,37,0.22);
+}
+.btn-primary:hover { box-shadow: 0 4px 20px rgba(44,40,37,0.30); transform: translateY(-1px); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--charcoal);
+  border: 1.5px solid var(--dust);
+}
+.btn-ghost:hover { border-color: var(--charcoal); background: var(--paper); }
+
+.btn-rose { background: var(--rose); color: var(--charcoal); }
+.btn-rose:hover { background: var(--rose-d); color: white; }
+.btn-sage { background: var(--sage); color: var(--charcoal); }
+.btn-sage:hover { background: var(--sage-d); color: white; }
+.btn-sky  { background: var(--sky);  color: var(--charcoal); }
+.btn-sky:hover  { background: var(--sky-d);  color: white; }
+
+.btn-sm { padding: 8px 18px; font-size: 0.8rem; }
+.btn-lg { padding: 16px 40px; font-size: 1rem; }
+.btn-full { width: 100%; }
+
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+/* ============================================================
+   INPUTS
+   ============================================================ */
+.input-group { display: flex; flex-direction: column; gap: 6px; }
+.input-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--smoke);
+}
+.input {
+  padding: 12px 18px;
+  border: 1.5px solid var(--dust);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--charcoal);
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 0.95rem;
+  transition: var(--transition);
+  outline: none;
+}
+.input:focus { border-color: var(--charcoal); background: white; box-shadow: 0 0 0 3px rgba(44,40,37,0.08); }
+.input::placeholder { color: var(--smoke); }
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(217,208,195,0.5);
+}
+
+/* ============================================================
+   TOAST NOTIFICATIONS
+   ============================================================ */
+#toast-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--charcoal);
+  color: var(--cream);
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 400;
+  box-shadow: var(--shadow-deep);
+  animation: toastIn 0.35s var(--spring) both;
+  max-width: 320px;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+.toast.out { animation: toastOut 0.3s ease both; }
+.toast.success { background: var(--sage-d); }
+.toast.error   { background: var(--rose-d); color: white; }
+.toast.info    { background: var(--sky-d);  color: white; }
+
+@keyframes toastIn  { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform:translateX(0); } }
+@keyframes toastOut { from { opacity:1; transform: translateX(0); } to { opacity:0; transform: translateX(20px); } }
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(26,23,20,0.5);
+  backdrop-filter: blur(6px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: white;
+  border-radius: var(--radius-xl);
+  padding: 40px;
+  max-width: 480px;
+  width: 100%;
+  box-shadow: var(--shadow-deep);
+  animation: modalIn 0.4s var(--spring) both;
+}
+@keyframes modalIn { from { opacity:0; transform: scale(0.88) translateY(20px); } to { opacity:1; transform:scale(1) translateY(0); } }
+.modal-title { font-family: 'DM Serif Display', serif; font-size: 1.8rem; margin-bottom: 8px; }
+.modal-sub { color: var(--smoke); font-size: 0.9rem; margin-bottom: 28px; line-height: 1.5; }
+.modal-actions { display: flex; gap: 12px; margin-top: 28px; }
+
+/* ============================================================
+   ██████████  SCREEN: LOBBY  ██████████
+   ============================================================ */
+#screen-lobby {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  gap: 0;
+}
+
+.lobby-hero {
+  text-align: center;
+  margin-bottom: 60px;
+}
+.lobby-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 32px;
+}
+.logo-wheel-mini {
+  width: 52px;
+  height: 52px;
+  animation: rotateSlow 8s linear infinite;
+}
+@keyframes rotateSlow { to { transform: rotate(360deg); } }
+
+.lobby-tagline {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  color: var(--smoke);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.lobby-title { margin-bottom: 16px; }
+.lobby-desc {
+  color: var(--smoke);
+  font-size: 1rem;
+  max-width: 420px;
+  margin: 0 auto 40px;
+  line-height: 1.7;
+}
+
+.lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: center;
+}
+
+.lobby-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  max-width: 760px;
+  width: 100%;
+}
+@media(max-width: 600px) {
+  .lobby-cards { grid-template-columns: 1fr; }
+}
+.lobby-feature-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  border: 1px solid var(--dust);
+  text-align: center;
+  transition: var(--transition);
+}
+.lobby-feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-card); }
+.lobby-feature-card .icon { font-size: 2rem; margin-bottom: 12px; }
+.lobby-feature-card h3 { font-size: 1rem; margin-bottom: 8px; }
+.lobby-feature-card p { font-size: 0.82rem; color: var(--smoke); line-height: 1.5; }
+
+/* ============================================================
+   ██████████  SCREEN: ROOM  ██████████
+   ============================================================ */
+#screen-room {
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* TOP BAR */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  background: white;
+  border-bottom: 1px solid var(--dust);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.topbar-logo { font-family: 'DM Serif Display', serif; font-size: 1.2rem; }
+.topbar-room {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--paper);
+  border-radius: var(--radius-xl);
+  padding: 6px 16px;
+}
+.topbar-room-id {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--charcoal);
+}
+.topbar-copy-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--smoke);
+  transition: color 0.2s;
+  padding: 2px;
+}
+.topbar-copy-btn:hover { color: var(--charcoal); }
+
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+
+/* Player chips in topbar */
+.players-row {
+  display: flex;
+  align-items: center;
+  gap: -8px;
+}
+.player-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2.5px solid white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--charcoal);
+  margin-left: -8px;
+  transition: var(--transition);
+  position: relative;
+  cursor: default;
+}
+.player-avatar:first-child { margin-left: 0; }
+.player-avatar:hover { transform: translateY(-3px) scale(1.1); z-index: 10; }
+.player-avatar.host::after {
+  content: '★';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  font-size: 0.55rem;
+  background: var(--sand-d);
+  color: white;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 14px;
+  text-align: center;
+}
+.player-avatar.you { border-color: var(--charcoal); }
+
+/* MAIN GAME LAYOUT */
+.game-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr 300px;
+  gap: 24px;
+  padding: 28px;
+  flex: 1;
+  align-items: start;
+}
+@media(max-width: 1100px) {
+  .game-layout { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   LEFT PANEL — BETS
+   ============================================================ */
+.panel-left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: sticky;
+  top: 80px;
+}
+
+/* Balance */
+.balance-card {
+  background: var(--charcoal);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  color: var(--cream);
+}
+.balance-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin-bottom: 8px;
+}
+.balance-amount {
+  font-family: 'DM Serif Display', serif;
+  font-size: 2.4rem;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.balance-chips-label { font-size: 0.8rem; opacity: 0.5; }
+
+/* Chips selector */
+.chip-selector {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 1px solid var(--dust);
+}
+.chip-selector-title {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--smoke);
+  margin-bottom: 14px;
+}
+.chips-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.chip-btn {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  transition: var(--spring);
+  position: relative;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.15), 0 1px 6px rgba(0,0,0,0.1);
+}
+.chip-btn:hover { transform: translateY(-3px) scale(1.08); }
+.chip-btn.selected {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 2px;
+  transform: scale(1.1);
+}
+.chip-btn::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255,255,255,0.5);
+}
+
+/* chip colors */
+.chip-1   { background: var(--dust);    color: var(--charcoal); }
+.chip-5   { background: var(--rose);    color: var(--charcoal); }
+.chip-10  { background: var(--sky);     color: var(--charcoal); }
+.chip-25  { background: var(--sage);    color: var(--charcoal); }
+.chip-50  { background: var(--sand);    color: var(--charcoal); }
+.chip-100 { background: var(--lavender);color: var(--charcoal); }
+.chip-500 { background: var(--mint);    color: var(--charcoal); }
+.chip-max { background: var(--charcoal);color: var(--cream);    }
+
+/* Current bet summary */
+.bet-summary {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 1px solid var(--dust);
+}
+.bet-summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.bet-summary-title {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--smoke);
+}
+.bet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: 16px;
+}
+.bet-list::-webkit-scrollbar { width: 4px; }
+.bet-list::-webkit-scrollbar-track { background: var(--paper); border-radius: 2px; }
+.bet-list::-webkit-scrollbar-thumb { background: var(--dust); border-radius: 2px; }
+.bet-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--paper);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+}
+.bet-item-name { color: var(--smoke); }
+.bet-item-amount { font-family: 'DM Mono', monospace; font-weight: 500; }
+.bet-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--dust);
+  font-weight: 600;
+}
+.bet-total-amount { font-family: 'DM Mono', monospace; color: var(--charcoal); }
+.bet-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+/* Empty bet state */
+.bet-empty {
+  text-align: center;
+  padding: 24px 0;
+  color: var(--smoke);
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+/* ============================================================
+   CENTER PANEL — ROULETTE WHEEL + TABLE
+   ============================================================ */
+.panel-center {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  align-items: center;
+}
+
+/* WHEEL CONTAINER */
+.wheel-area {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.wheel-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The SVG wheel */
+#roulette-wheel-svg {
+  width: min(380px, 90vw);
+  height: min(380px, 90vw);
+  filter: drop-shadow(0 12px 40px rgba(44,40,37,0.18));
+  transition: transform 0.05s;
+}
+
+/* Ball indicator */
+.ball-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Pointer */
+.wheel-pointer {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  filter: drop-shadow(0 2px 6px rgba(44,40,37,0.3));
+}
+
+/* Result display */
+.result-display {
+  text-align: center;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.result-number {
+  font-family: 'DM Serif Display', serif;
+  font-size: 4rem;
+  line-height: 1;
+  transition: var(--spring);
+}
+.result-number.red  { color: var(--rose-d); }
+.result-number.black { color: var(--charcoal); }
+.result-number.green { color: var(--sage-d); }
+.result-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--smoke);
+}
+.result-history {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 360px;
+}
+.result-chip {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 500;
+  transition: var(--spring);
+  animation: chipAppear 0.4s var(--spring) both;
+}
+@keyframes chipAppear { from { opacity:0; transform: scale(0); } to { opacity:1; transform:scale(1); } }
+.result-chip.red   { background: var(--rose);    color: var(--charcoal); }
+.result-chip.black { background: var(--charcoal); color: var(--cream); }
+.result-chip.green { background: var(--sage);    color: var(--charcoal); }
+
+/* Spin status */
+.spin-status {
+  background: white;
+  border-radius: var(--radius-xl);
+  padding: 12px 28px;
+  font-size: 0.85rem;
+  color: var(--smoke);
+  border: 1px solid var(--dust);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.08em;
+  min-width: 240px;
+  text-align: center;
+  transition: var(--transition);
+}
+.spin-status.spinning {
+  background: var(--charcoal);
+  color: var(--cream);
+  border-color: var(--charcoal);
+  animation: pulse 1s ease infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity:1; }
+  50% { opacity:0.7; }
+}
+
+/* SPIN BUTTON */
+.spin-btn-area { display: flex; gap: 12px; align-items: center; }
+#btn-spin {
+  background: var(--charcoal);
+  color: var(--cream);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 16px 48px;
+  border-radius: var(--radius-xl);
+  border: none;
+  cursor: pointer;
+  transition: var(--spring);
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.25), 0 2px 16px rgba(44,40,37,0.2);
+  position: relative;
+  overflow: hidden;
+}
+#btn-spin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 100%);
+}
+#btn-spin:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 0 rgba(0,0,0,0.25), 0 8px 24px rgba(44,40,37,0.3);
+}
+#btn-spin:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 rgba(0,0,0,0.25), 0 1px 8px rgba(44,40,37,0.15);
+}
+#btn-spin:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ============================================================
+   BETTING TABLE
+   ============================================================ */
+.betting-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  border: 1px solid var(--dust);
+}
+.betting-table-title {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--smoke);
+  margin-bottom: 16px;
+}
+.bet-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 540px;
+}
+
+/* Numbers grid */
+.numbers-grid {
+  display: grid;
+  grid-template-columns: 44px repeat(12, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.zero-cell {
+  grid-row: span 3;
+  background: var(--sage);
+  color: var(--charcoal);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: var(--transition);
+  border: 2px solid transparent;
+}
+.zero-cell:hover { border-color: var(--charcoal); transform: scale(1.04); }
+
+.num-cell {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  border: 2px solid transparent;
+  position: relative;
+  user-select: none;
+}
+.num-cell.red-n   { background: #FAE0DE; color: var(--rose-d); }
+.num-cell.black-n { background: var(--paper); color: var(--charcoal); }
+.num-cell:hover { border-color: var(--charcoal); transform: scale(1.06); z-index: 5; }
+.num-cell.has-bet { box-shadow: 0 0 0 2px var(--charcoal) inset; }
+.num-cell.winner-highlight {
+  animation: winnerFlash 0.5s ease 6 alternate;
+}
+@keyframes winnerFlash {
+  from { background: white; }
+  to   { background: var(--sand); }
+}
+
+/* Bet indicators on cells */
+.cell-bet-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--charcoal);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  animation: chipAppear 0.3s var(--spring) both;
+}
+
+/* Bottom bets row */
+.outside-bets-grid {
+  display: grid;
+  grid-template-columns: 44px 1fr 1fr 1fr 1fr 1fr 1fr;
+  gap: 4px;
+}
+.outside-bet-cell {
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  border: 2px solid transparent;
+  text-align: center;
+  background: var(--paper);
+  color: var(--charcoal);
+  user-select: none;
+  position: relative;
+}
+.outside-bet-cell:hover { border-color: var(--charcoal); background: var(--dust); }
+.outside-bet-cell.has-bet { box-shadow: 0 0 0 2px var(--charcoal) inset; }
+.outside-bet-cell.red-o   { background: #FAE0DE; }
+.outside-bet-cell.black-o { background: var(--paper); }
+
+/* Column bets */
+.column-bets {
+  display: grid;
+  grid-template-columns: 44px repeat(3, 1fr);
+  gap: 4px;
+}
+.col-spacer {
+  /* empty */
+}
+.col-bet-cell {
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  border: 2px solid transparent;
+  color: var(--charcoal);
+  user-select: none;
+  position: relative;
+}
+.col-bet-cell:hover { border-color: var(--charcoal); }
+.col-bet-cell.has-bet { box-shadow: 0 0 0 2px var(--charcoal) inset; }
+
+/* Dozen bets */
+.dozen-bets {
+  display: grid;
+  grid-template-columns: 44px repeat(3, 1fr);
+  gap: 4px;
+}
+
+/* ============================================================
+   RIGHT PANEL — PLAYERS & CHAT
+   ============================================================ */
+.panel-right {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: sticky;
+  top: 80px;
+}
+
+/* Players list */
+.players-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 1px solid var(--dust);
+}
+.players-card-title {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--smoke);
+  margin-bottom: 16px;
+}
+.player-list { display: flex; flex-direction: column; gap: 10px; }
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  transition: var(--transition);
+  background: var(--paper);
+}
+.player-row.you-row { background: var(--charcoal); color: var(--cream); }
+.player-row-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.player-row-info { flex: 1; min-width: 0; }
+.player-row-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-row-balance {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem;
+  opacity: 0.6;
+}
+.player-row-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  padding: 2px 8px;
+  border-radius: 20px;
+  letter-spacing: 0.08em;
+}
+.badge-host { background: var(--sand); color: var(--charcoal); }
+.badge-ready { background: var(--sage); color: var(--charcoal); }
+.badge-betting { background: var(--rose); color: var(--charcoal); }
+
+/* Chat */
+.chat-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 1px solid var(--dust);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chat-title {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--smoke);
+}
+.chat-messages {
+  height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-track { background: var(--paper); }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--dust); border-radius: 2px; }
+.chat-msg {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  animation: fadeIn 0.3s ease both;
+}
+.chat-msg-author {
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+.chat-msg.system {
+  color: var(--smoke);
+  font-style: italic;
+  font-size: 0.75rem;
+}
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+}
+.chat-input {
+  flex: 1;
+  padding: 8px 14px;
+  border: 1.5px solid var(--dust);
+  border-radius: var(--radius-xl);
+  background: var(--paper);
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 0.82rem;
+  outline: none;
+  transition: var(--transition);
+  color: var(--charcoal);
+}
+.chat-input:focus { border-color: var(--charcoal); background: white; }
+.chat-send-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--charcoal);
+  color: var(--cream);
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: var(--spring);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-send-btn:hover { transform: scale(1.1); }
+
+/* Winning overlay */
+#win-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(26,23,20,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  text-align: center;
+}
+#win-overlay.active { display: flex; }
+.win-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(3rem, 8vw, 6rem);
+  color: white;
+  animation: winPop 0.6s var(--spring) both;
+  line-height: 1;
+}
+.win-subtitle {
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem;
+  color: rgba(255,255,255,0.7);
+  animation: winPop 0.6s var(--spring) 0.1s both;
+  letter-spacing: 0.1em;
+}
+.win-amount {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  color: var(--sand);
+  animation: winPop 0.6s var(--spring) 0.2s both;
+}
+@keyframes winPop { from { opacity:0; transform: scale(0.5); } to { opacity:1; transform:scale(1); } }
+.win-close {
+  animation: winPop 0.6s var(--spring) 0.4s both;
+}
+
+/* Confetti canvas */
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 499;
+}
+
+/* ============================================================
+   GAME PHASE INDICATORS
+   ============================================================ */
+.phase-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0 28px;
+  margin-top: -8px;
+  margin-bottom: -8px;
+}
+.phase-step {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.phase-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--dust);
+  color: var(--smoke);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  transition: var(--transition);
+  position: relative;
+  z-index: 2;
+}
+.phase-dot.active { background: var(--charcoal); color: var(--cream); }
+.phase-dot.done   { background: var(--sage-d);   color: white; }
+.phase-label {
+  font-size: 0.65rem;
+  color: var(--smoke);
+  text-align: center;
+  margin-top: 4px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.phase-line {
+  width: 48px;
+  height: 2px;
+  background: var(--dust);
+  transition: var(--transition);
+}
+.phase-line.done { background: var(--sage-d); }
+
+/* ============================================================
+   MODALS CONTENT
+   ============================================================ */
+/* Room name badge */
+.room-code-display {
+  background: var(--paper);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  text-align: center;
+  margin: 20px 0;
+}
+.room-code-value {
+  font-family: 'DM Mono', monospace;
+  font-size: 2rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: var(--charcoal);
+}
+.room-code-hint { font-size: 0.78rem; color: var(--smoke); margin-top: 6px; }
+
+/* ============================================================
+   WAITING ROOM (pre-game)
+   ============================================================ */
+#waiting-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--cream);
+  z-index: 200;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  text-align: center;
+  padding: 40px;
+}
+#waiting-overlay.active { display: flex; }
+.waiting-wheel {
+  width: 120px;
+  height: 120px;
+  animation: rotateSlow 6s linear infinite;
+}
+.waiting-title { color: var(--charcoal); }
+.waiting-sub { color: var(--smoke); max-width: 400px; line-height: 1.6; }
+.waiting-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  max-width: 500px;
+}
+.waiting-player-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: white;
+  border: 1px solid var(--dust);
+  border-radius: var(--radius-xl);
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  animation: chipAppear 0.4s var(--spring) both;
+}
+.waiting-player-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+/* ============================================================
+   TIMER
+   ============================================================ */
+.timer-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.timer-svg { transform: rotate(-90deg); }
+.timer-track { fill: none; stroke: var(--dust); stroke-width: 4; }
+.timer-fill  { fill: none; stroke: var(--charcoal); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.timer-number {
+  position: absolute;
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--charcoal);
+}
+
+/* ============================================================
+   LEADERBOARD
+   ============================================================ */
+.leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.leader-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  transition: var(--transition);
+}
+.leader-rank {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--smoke);
+  width: 20px;
+  text-align: center;
+}
+.leader-rank.gold   { color: #C49A1E; font-weight: 700; }
+.leader-rank.silver { color: #8A8E96; font-weight: 700; }
+.leader-rank.bronze { color: #A0714B; font-weight: 700; }
+.leader-avatar-sm {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+.leader-name { flex: 1; font-size: 0.85rem; font-weight: 500; }
+.leader-balance {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+/* ============================================================
+   RESPONSIVE UTILS
+   ============================================================ */
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.gap-8  { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.mt-auto { margin-top: auto; }
+.text-smoke { color: var(--smoke); }
+.text-sm { font-size: 0.82rem; }
+.fw-500 { font-weight: 500; }
+.text-center { text-align: center; }
+
+/* ============================================================
+   LOADING
+   ============================================================ */
+.spinner {
+  width: 24px; height: 24px;
+  border: 2.5px solid var(--dust);
+  border-top-color: var(--charcoal);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Scrollbar global */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--dust); border-radius: 3px; }
+
+/* ============================================================
+   ANIMATED BALL CSS
+   ============================================================ */
+@keyframes ballSpin {
+  from { transform: rotate(0deg) translateX(calc(var(--r) * 1px)) rotate(0deg); }
+  to   { transform: rotate(360deg) translateX(calc(var(--r) * 1px)) rotate(-360deg); }
+}
+</style>
+</head>
+
+<body>
+<div id="app">
+
+  <!-- ============================================================
+       SCREEN: LOBBY
+       ============================================================ -->
+  <div id="screen-lobby" class="screen active">
+    <div class="container">
+      <div class="lobby-hero">
+        <div class="lobby-logo">
+          <svg class="logo-wheel-mini" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="46" fill="#2C2825" stroke="#F7F3EE" stroke-width="2"/>
+            <circle cx="50" cy="50" r="16" fill="#F7F3EE" stroke="#2C2825" stroke-width="2"/>
+            <circle cx="50" cy="50" r="4" fill="#2C2825"/>
+            <!-- spokes -->
+            <g stroke="#F7F3EE" stroke-width="2" opacity="0.5">
+              <line x1="50" y1="34" x2="50" y2="14"/>
+              <line x1="50" y1="66" x2="50" y2="86"/>
+              <line x1="34" y1="50" x2="14" y2="50"/>
+              <line x1="66" y1="50" x2="86" y2="50"/>
+              <line x1="39" y1="39" x2="25" y2="25"/>
+              <line x1="61" y1="61" x2="75" y2="75"/>
+              <line x1="61" y1="39" x2="75" y2="25"/>
+              <line x1="39" y1="61" x2="25" y2="75"/>
+            </g>
+            <!-- number pockets mini -->
+            <g font-family="monospace" font-size="7" fill="white" text-anchor="middle" dominant-baseline="middle">
+              <text x="50" y="22" fill="#7BAD7B">0</text>
+            </g>
+          </svg>
+          <span style="font-family:'DM Serif Display',serif; font-size:2rem; color:var(--charcoal);">roulette</span>
+        </div>
+        <p class="lobby-tagline">Multijugador · En tiempo real · Con amigos</p>
+        <h1 class="lobby-title">La ruleta que <em>merece</em> la pena girar</h1>
+        <p class="lobby-desc">Crea una sala, comparte el código con tus amigos y que empiece el juego. Apuestas en tiempo real, animaciones suaves, sin ninguna trampa.</p>
+        <div class="lobby-actions">
+          <button class="btn btn-primary btn-lg" onclick="openCreateModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            Crear sala
+          </button>
+          <button class="btn btn-ghost btn-lg" onclick="openJoinModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            Unirse a sala
+          </button>
+        </div>
+      </div>
+      <div class="lobby-cards">
+        <div class="lobby-feature-card">
+          <div class="icon">🎡</div>
+          <h3>Rueda SVG real</h3>
+          <p>Ruleta europea animada con física de bola simulada y 37 bolsillos precisos.</p>
+        </div>
+        <div class="lobby-feature-card">
+          <div class="icon">🃏</div>
+          <h3>Todas las apuestas</h3>
+          <p>Números directos, docenas, colores, par/impar, columnas y más.</p>
+        </div>
+        <div class="lobby-feature-card">
+          <div class="icon">⚡</div>
+          <h3>Tiempo real</h3>
+          <p>Firebase Realtime DB sincroniza apuestas, resultados y balance al instante.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN: ROOM
+       ============================================================ -->
+  <div id="screen-room" class="screen">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-logo">roulette</span>
+        <div class="topbar-room">
+          <span class="topbar-room-id" id="display-room-id">—</span>
+          <button class="topbar-copy-btn" onclick="copyRoomId()" title="Copiar código">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
+        </div>
+
+        <!-- phase bar -->
+        <div class="phase-bar" id="phase-bar">
+          <div class="phase-step">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div class="phase-dot active" id="phase-1">1</div>
+              <span class="phase-label">Apuestas</span>
+            </div>
+            <div class="phase-line" id="pline-1"></div>
+          </div>
+          <div class="phase-step">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div class="phase-dot" id="phase-2">2</div>
+              <span class="phase-label">Girando</span>
+            </div>
+            <div class="phase-line" id="pline-2"></div>
+          </div>
+          <div class="phase-step">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div class="phase-dot" id="phase-3">3</div>
+              <span class="phase-label">Resultado</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="players-row" id="topbar-players"></div>
+        <div class="timer-ring" id="timer-widget" style="display:none">
+          <svg class="timer-svg" width="44" height="44" viewBox="0 0 44 44">
+            <circle class="timer-track" cx="22" cy="22" r="18"/>
+            <circle class="timer-fill" id="timer-circle" cx="22" cy="22" r="18"
+              stroke-dasharray="113" stroke-dashoffset="0"/>
+          </svg>
+          <span class="timer-number" id="timer-number">30</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="leaveRoom()">Salir</button>
+      </div>
+    </div>
+
+    <!-- GAME LAYOUT -->
+    <div class="game-layout">
+
+      <!-- LEFT PANEL -->
+      <div class="panel-left">
+        <!-- Balance -->
+        <div class="balance-card">
+          <div class="balance-label">Tu saldo</div>
+          <div class="balance-amount" id="my-balance">1,000</div>
+          <div class="balance-chips-label">fichas</div>
+        </div>
+
+        <!-- Chip selector -->
+        <div class="chip-selector">
+          <div class="chip-selector-title">Ficha seleccionada</div>
+          <div class="chips-grid" id="chips-grid">
+            <button class="chip-btn chip-1 selected" data-value="1" onclick="selectChip(1)">1</button>
+            <button class="chip-btn chip-5"  data-value="5"  onclick="selectChip(5)">5</button>
+            <button class="chip-btn chip-10" data-value="10" onclick="selectChip(10)">10</button>
+            <button class="chip-btn chip-25" data-value="25" onclick="selectChip(25)">25</button>
+            <button class="chip-btn chip-50" data-value="50" onclick="selectChip(50)">50</button>
+            <button class="chip-btn chip-100" data-value="100" onclick="selectChip(100)">100</button>
+            <button class="chip-btn chip-500" data-value="500" onclick="selectChip(500)">500</button>
+            <button class="chip-btn chip-max" data-value="max" onclick="selectChip('max')">ALL</button>
+          </div>
+        </div>
+
+        <!-- Bet summary -->
+        <div class="bet-summary">
+          <div class="bet-summary-header">
+            <span class="bet-summary-title">Mis apuestas</span>
+            <span class="mono text-sm" id="bet-count">0</span>
+          </div>
+          <div class="bet-list" id="bet-list">
+            <div class="bet-empty">Haz click en la mesa para apostar</div>
+          </div>
+          <div class="bet-total" id="bet-total-row" style="display:none">
+            <span class="text-sm fw-500">Total apostado</span>
+            <span class="bet-total-amount" id="bet-total-amount">0</span>
+          </div>
+          <div class="bet-actions">
+            <button class="btn btn-ghost btn-sm" style="flex:1" onclick="clearBets()">Limpiar</button>
+            <button class="btn btn-ghost btn-sm" style="flex:1" onclick="doubleBets()">×2</button>
+          </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="card" style="padding:20px">
+          <div class="players-card-title" style="margin-bottom:14px">Clasificación</div>
+          <div class="leaderboard" id="leaderboard"></div>
+        </div>
+      </div>
+
+      <!-- CENTER PANEL -->
+      <div class="panel-center">
+
+        <!-- Wheel -->
+        <div class="wheel-area">
+          <div class="wheel-wrapper">
+            <!-- Pointer -->
+            <div class="wheel-pointer">
+              <svg width="22" height="28" viewBox="0 0 22 28" fill="none">
+                <path d="M11 28L0 5C2 1 5 0 11 0C17 0 20 1 22 5L11 28Z" fill="#2C2825"/>
+                <circle cx="11" cy="8" r="4" fill="#F7F3EE"/>
+              </svg>
+            </div>
+            <!-- Wheel SVG (generated by JS) -->
+            <svg id="roulette-wheel-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg>
+            <!-- Ball canvas overlay -->
+            <canvas id="ball-canvas" style="position:absolute;inset:0;pointer-events:none;width:100%;height:100%"></canvas>
+          </div>
+
+          <!-- Status -->
+          <div class="spin-status" id="spin-status">Esperando apuestas...</div>
+
+          <!-- Result display -->
+          <div class="result-display">
+            <div class="result-number" id="result-number" style="opacity:0.15">—</div>
+            <div class="result-label" id="result-label">último número</div>
+            <div class="result-history" id="result-history"></div>
+          </div>
+
+          <!-- Spin button -->
+          <div class="spin-btn-area">
+            <button id="btn-spin" onclick="handleSpin()">🎡 Girar</button>
+          </div>
+        </div>
+
+        <!-- Betting table -->
+        <div class="betting-table-wrap">
+          <div class="betting-table-title">Mesa de apuestas · haz click para apostar</div>
+          <div class="bet-table" id="bet-table"></div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="panel-right">
+
+        <!-- Players -->
+        <div class="players-card">
+          <div class="players-card-title">Jugadores en la sala</div>
+          <div class="player-list" id="player-list"></div>
+        </div>
+
+        <!-- Chat -->
+        <div class="chat-card">
+          <div class="chat-title">Chat</div>
+          <div class="chat-messages" id="chat-messages"></div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chat-input" placeholder="Escribe algo..." maxlength="200"
+              onkeydown="if(event.key==='Enter') sendChatMessage()"/>
+            <button class="chat-send-btn" onclick="sendChatMessage()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       WAITING OVERLAY
+       ============================================================ -->
+  <div id="waiting-overlay">
+    <svg class="waiting-wheel" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" id="waiting-wheel-svg"></svg>
+    <h2 class="waiting-title">Sala creada ✓</h2>
+    <p class="waiting-sub" id="waiting-sub">Esperando a que se unan tus amigos. Comparte el código <strong id="waiting-room-code">—</strong> o el link.</p>
+    <div class="waiting-players" id="waiting-players"></div>
+    <button class="btn btn-primary" onclick="startGame()" id="btn-start-game" disabled>Empezar partida →</button>
+    <button class="btn btn-ghost btn-sm" onclick="copyRoomLink()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+      Copiar link de invitación
+    </button>
+  </div>
+
+  <!-- Confetti canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Win overlay -->
+  <div id="win-overlay">
+    <div class="win-title" id="win-title">¡Ganaste!</div>
+    <div class="win-subtitle" id="win-subtitle">Número —</div>
+    <div class="win-amount" id="win-amount">+0 fichas</div>
+    <button class="btn btn-ghost win-close" onclick="closeWinOverlay()" style="color:white;border-color:rgba(255,255,255,0.4)">Continuar →</button>
+  </div>
+
+</div><!-- #app -->
+
+<!-- ============================================================
+     MODALS
+     ============================================================ -->
+
+<!-- Create room modal -->
+<div class="modal-overlay" id="modal-create">
+  <div class="modal">
+    <div class="modal-title">Nueva sala</div>
+    <p class="modal-sub">Crea una sala privada y comparte el código con tus amigos para jugar juntos en tiempo real.</p>
+    <div class="input-group">
+      <label class="input-label">Tu nombre</label>
+      <input class="input" id="create-name" type="text" placeholder="Nico" maxlength="20"/>
+    </div>
+    <div style="margin-top:16px" class="input-group">
+      <label class="input-label">Fichas iniciales</label>
+      <select class="input" id="create-chips">
+        <option value="500">500</option>
+        <option value="1000" selected>1,000</option>
+        <option value="5000">5,000</option>
+        <option value="10000">10,000</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-create')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:1" onclick="createRoom()">Crear sala →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Join room modal -->
+<div class="modal-overlay" id="modal-join">
+  <div class="modal">
+    <div class="modal-title">Unirse a sala</div>
+    <p class="modal-sub">Introduce el código de sala que te ha compartido tu amigo.</p>
+    <div class="input-group">
+      <label class="input-label">Tu nombre</label>
+      <input class="input" id="join-name" type="text" placeholder="Nico" maxlength="20"/>
+    </div>
+    <div style="margin-top:16px" class="input-group">
+      <label class="input-label">Código de sala</label>
+      <input class="input mono" id="join-code" type="text" placeholder="ABC123" maxlength="8" style="text-transform:uppercase;letter-spacing:0.15em"
+        oninput="this.value=this.value.toUpperCase()"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-join')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:1" onclick="joinRoom()">Unirse →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getDatabase, ref, set, get, update, push, onValue, off, serverTimestamp, remove
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ============================================================
+// FIREBASE CONFIG — replace with your config
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDEMO_REPLACE_WITH_YOUR_KEY",
+  authDomain: "roulette-demo.firebaseapp.com",
+  databaseURL: "https://roulette-demo-default-rtdb.firebaseio.com",
+  projectId: "roulette-demo",
+  storageBucket: "roulette-demo.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000:web:000000000000000"
+};
+
+// ─── Demo mode (no Firebase) ─────────────────────────────────
+const DEMO_MODE = true; // set false when real Firebase config is provided
+
+let app, db;
+if (!DEMO_MODE) {
+  app = initializeApp(firebaseConfig);
+  db  = getDatabase(app);
+}
+
+// ============================================================
+// ROULETTE DATA
+// ============================================================
+const EUROPEAN_NUMBERS = [
+  0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,
+  5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26
+];
+
+const RED_NUMBERS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const BLACK_NUMBERS = new Set([2,4,6,8,10,11,13,15,17,20,22,24,26,28,29,31,33,35]);
+
+function numColor(n) {
+  if (n === 0) return 'green';
+  return RED_NUMBERS.has(n) ? 'red' : 'black';
+}
+
+const PAYOUT_MAP = {
+  'straight': 35,
+  'red': 1, 'black': 1,
+  'odd': 1, 'even': 1,
+  '1-18': 1, '19-36': 1,
+  'dozen1': 2, 'dozen2': 2, 'dozen3': 2,
+  'col1': 2, 'col2': 2, 'col3': 2,
+};
+
+// ============================================================
+// GAME STATE
+// ============================================================
+let myId        = null;
+let myName      = '';
+let roomId      = null;
+let isHost      = false;
+let myBalance   = 1000;
+let selectedChip = 1;
+let currentBets = {}; // betKey -> amount
+let gamePhase   = 'betting'; // 'betting' | 'spinning' | 'result'
+let players     = {};
+let spinResult  = null;
+let history     = [];
+let bettingTimer = null;
+let roomRef     = null;
+
+// Wheel rotation state
+let wheelAngle  = 0;
+let animating   = false;
+
+// Ball state
+let ballAngle   = 0;
+let ballRadius  = 165;
+let ballSpeed   = 0;
+let ballAnimId  = null;
+
+// ============================================================
+// UTILS
+// ============================================================
+function uid() {
+  return Math.random().toString(36).slice(2,9).toUpperCase();
+}
+function fmt(n) {
+  return n.toLocaleString('es-ES');
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function toast(msg, type = '') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => {
+    t.classList.add('out');
+    setTimeout(() => t.remove(), 400);
+  }, 3000);
+}
+
+// Avatar colors
+const AVATAR_COLORS = [
+  '#F2C4C4','#C4D9C4','#C4D4E8','#E8D9C4','#D8C4E8','#C4E8D9',
+  '#F7D9C4','#C4E8E8','#E8C4D8','#D9E8C4'
+];
+function avatarColor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xFFFFFF;
+  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
+}
+function initials(name) {
+  return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+}
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+window.openCreateModal = function() {
+  document.getElementById('modal-create').classList.add('active');
+  setTimeout(() => document.getElementById('create-name').focus(), 100);
+};
+window.openJoinModal = function() {
+  document.getElementById('modal-join').classList.add('active');
+  setTimeout(() => document.getElementById('join-name').focus(), 100);
+};
+window.closeModal = function(id) {
+  document.getElementById(id).classList.remove('active');
+};
+
+// close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+
+// ============================================================
+// CREATE ROOM
+// ============================================================
+window.createRoom = async function() {
+  const name  = document.getElementById('create-name').value.trim();
+  const chips = parseInt(document.getElementById('create-chips').value);
+
+  if (!name) { toast('Introduce tu nombre', 'error'); return; }
+
+  myId       = uid();
+  myName     = name;
+  myBalance  = chips;
+  roomId     = uid().slice(0,6);
+  isHost     = true;
+
+  closeModal('modal-create');
+
+  players = {
+    [myId]: { name, balance: chips, bets:{}, isHost: true, color: avatarColor(name) }
+  };
+
+  if (DEMO_MODE) {
+    initRoom();
+    showWaitingRoom();
+  } else {
+    await set(ref(db, `rooms/${roomId}`), {
+      hostId: myId,
+      phase: 'waiting',
+      createdAt: serverTimestamp(),
+      players: {
+        [myId]: { name, balance: chips, bets:{}, isHost: true, color: avatarColor(name) }
+      }
+    });
+    setupRoomListeners();
+    showWaitingRoom();
+  }
+
+  toast(`Sala creada: ${roomId}`, 'success');
+};
+
+// ============================================================
+// JOIN ROOM
+// ============================================================
+window.joinRoom = async function() {
+  const name = document.getElementById('join-name').value.trim();
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+
+  if (!name) { toast('Introduce tu nombre', 'error'); return; }
+  if (!code)  { toast('Introduce el código de sala', 'error'); return; }
+
+  myId   = uid();
+  myName = name;
+  roomId = code;
+  isHost = false;
+
+  closeModal('modal-join');
+
+  if (DEMO_MODE) {
+    // In demo mode, simulate joining existing room
+    myBalance = 1000;
+    players[myId] = { name, balance: 1000, bets:{}, isHost: false, color: avatarColor(name) };
+    initRoom();
+    showScreen('screen-room');
+    toast(`¡Bienvenido a la sala ${roomId}!`, 'success');
+    addChatSystem(`${name} se ha unido a la sala.`);
+    renderAll();
+  } else {
+    const snap = await get(ref(db, `rooms/${roomId}`));
+    if (!snap.exists()) { toast('Sala no encontrada', 'error'); return; }
+    myBalance = parseInt(document.getElementById('create-chips')?.value || 1000);
+    await update(ref(db, `rooms/${roomId}/players/${myId}`), {
+      name, balance: myBalance, bets:{}, isHost: false, color: avatarColor(name)
+    });
+    setupRoomListeners();
+    showScreen('screen-room');
+    toast(`¡Bienvenido a la sala ${roomId}!`, 'success');
+  }
+};
+
+// ============================================================
+// WAITING ROOM (host)
+// ============================================================
+function showWaitingRoom() {
+  document.getElementById('waiting-room-code').textContent = roomId;
+  document.getElementById('waiting-overlay').classList.add('active');
+  renderWaitingPlayers();
+  buildWaitingWheel();
+}
+
+function renderWaitingPlayers() {
+  const c = document.getElementById('waiting-players');
+  c.innerHTML = '';
+  Object.values(players).forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'waiting-player-chip';
+    d.innerHTML = `
+      <div class="waiting-player-dot" style="background:${p.color}">${initials(p.name)}</div>
+      <span>${p.name}${p.isHost ? ' ★' : ''}</span>
+    `;
+    c.appendChild(d);
+  });
+  const count = Object.keys(players).length;
+  document.getElementById('btn-start-game').disabled = count < 1; // 1 for demo, 2 for real
+}
+
+function buildWaitingWheel() {
+  const svg = document.getElementById('waiting-wheel-svg');
+  buildWheelSVG(svg, 50, 50, 46, 12);
+}
+
+// ============================================================
+// START GAME
+// ============================================================
+window.startGame = function() {
+  document.getElementById('waiting-overlay').classList.remove('active');
+  if (!DEMO_MODE) {
+    update(ref(db, `rooms/${roomId}`), { phase: 'betting' });
+  }
+  gamePhase = 'betting';
+  showScreen('screen-room');
+  initRoom();
+  startBettingPhase();
+  toast('¡La partida ha comenzado!', 'success');
+  addChatSystem('La partida ha comenzado. ¡Buena suerte a todos!');
+};
+
+// ============================================================
+// ROOM LISTENERS (Firebase)
+// ============================================================
+function setupRoomListeners() {
+  if (DEMO_MODE) return;
+
+  roomRef = ref(db, `rooms/${roomId}`);
+  onValue(roomRef, (snap) => {
+    if (!snap.exists()) return;
+    const data = snap.val();
+
+    // Update players
+    if (data.players) {
+      players = data.players;
+      if (players[myId]) myBalance = players[myId].balance;
+    }
+
+    // Phase changes
+    if (data.phase !== gamePhase) {
+      gamePhase = data.phase;
+      if (gamePhase === 'spinning' && data.result !== undefined) {
+        if (!animating) animateSpin(data.result);
+      }
+      if (gamePhase === 'betting') {
+        startBettingPhase();
+      }
+    }
+
+    // Chat
+    if (data.chat) {
+      // handled by child listeners
+    }
+
+    renderAll();
+  });
+
+  // Chat listener
+  onValue(ref(db, `rooms/${roomId}/chat`), snap => {
+    if (!snap.exists()) return;
+    const msgs = snap.val();
+    const c = document.getElementById('chat-messages');
+    c.innerHTML = '';
+    Object.values(msgs).sort((a,b) => a.ts - b.ts).forEach(m => {
+      appendChatMsg(m.author, m.text, m.system);
+    });
+  });
+}
+
+// ============================================================
+// ROOM INIT
+// ============================================================
+function initRoom() {
+  document.getElementById('display-room-id').textContent = roomId;
+  buildWheelSVG(document.getElementById('roulette-wheel-svg'), 200, 200, 188, 37);
+  buildBettingTable();
+  renderAll();
+}
+
+// ============================================================
+// WHEEL SVG BUILDER
+// ============================================================
+function buildWheelSVG(svgEl, cx, cy, r, segments) {
+  svgEl.innerHTML = '';
+
+  const numbers = EUROPEAN_NUMBERS;
+  const numSegs = numbers.length; // 37
+  const angleStep = (2 * Math.PI) / numSegs;
+
+  // outer ring (gradient bg)
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+  const radGrad = document.createElementNS('http://www.w3.org/2000/svg','radialGradient');
+  radGrad.setAttribute('id','wheelGrad');
+  radGrad.innerHTML = `
+    <stop offset="0%" stop-color="#3A3532"/>
+    <stop offset="85%" stop-color="#2C2825"/>
+    <stop offset="100%" stop-color="#1A1714"/>
+  `;
+  defs.appendChild(radGrad);
+  svgEl.appendChild(defs);
+
+  // Outer circle
+  const outerCircle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  outerCircle.setAttribute('cx', cx); outerCircle.setAttribute('cy', cy);
+  outerCircle.setAttribute('r', r);
+  outerCircle.setAttribute('fill', 'url(#wheelGrad)');
+  svgEl.appendChild(outerCircle);
+
+  // Segments
+  const innerR = r * 0.72;
+  const textR  = r * 0.85;
+
+  for (let i = 0; i < numSegs; i++) {
+    const startAngle = i * angleStep - Math.PI / 2;
+    const endAngle   = startAngle + angleStep;
+    const n = numbers[i];
+
+    const x1 = cx + innerR * Math.cos(startAngle);
+    const y1 = cy + innerR * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(startAngle);
+    const y2 = cy + r * Math.sin(startAngle);
+    const x3 = cx + r * Math.cos(endAngle);
+    const y3 = cy + r * Math.sin(endAngle);
+    const x4 = cx + innerR * Math.cos(endAngle);
+    const y4 = cy + innerR * Math.sin(endAngle);
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', [
+      `M ${x1} ${y1}`,
+      `L ${x2} ${y2}`,
+      `A ${r} ${r} 0 0 1 ${x3} ${y3}`,
+      `L ${x4} ${y4}`,
+      `A ${innerR} ${innerR} 0 0 0 ${x1} ${y1}`,
+      'Z'
+    ].join(' '));
+
+    const c = numColor(n);
+    const segColor = c === 'red' ? '#C8736A' : c === 'green' ? '#5A9B5A' : '#2A2725';
+    path.setAttribute('fill', segColor);
+    path.setAttribute('stroke', '#1A1714');
+    path.setAttribute('stroke-width', '0.8');
+    path.setAttribute('data-number', n);
+    svgEl.appendChild(path);
+
+    // Number text
+    const midAngle = startAngle + angleStep / 2;
+    const tx = cx + textR * Math.cos(midAngle);
+    const ty = cy + textR * Math.sin(midAngle);
+    const deg = (midAngle * 180 / Math.PI) + 90;
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x', tx); text.setAttribute('y', ty);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'middle');
+    text.setAttribute('font-family', 'DM Mono, monospace');
+    text.setAttribute('font-size', r < 50 ? '7' : '10');
+    text.setAttribute('font-weight', '500');
+    text.setAttribute('fill', '#F7F3EE');
+    text.setAttribute('transform', `rotate(${deg}, ${tx}, ${ty})`);
+    text.textContent = n;
+    svgEl.appendChild(text);
+  }
+
+  // Inner decorative circles
+  [innerR, innerR * 0.9, innerR * 0.5].forEach((rr, idx) => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', rr);
+    c.setAttribute('fill', 'none');
+    c.setAttribute('stroke', idx === 0 ? '#B8B0A4' : '#3A3532');
+    c.setAttribute('stroke-width', idx === 0 ? '2' : '1');
+    svgEl.appendChild(c);
+  });
+
+  // Center boss
+  const bossFill = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  bossFill.setAttribute('cx', cx); bossFill.setAttribute('cy', cy);
+  bossFill.setAttribute('r', innerR * 0.45);
+  bossFill.setAttribute('fill', '#1A1714');
+  svgEl.appendChild(bossFill);
+
+  const bossRing = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  bossRing.setAttribute('cx', cx); bossRing.setAttribute('cy', cy);
+  bossRing.setAttribute('r', innerR * 0.30);
+  bossRing.setAttribute('fill', 'none');
+  bossRing.setAttribute('stroke', '#B8B0A4');
+  bossRing.setAttribute('stroke-width', '1.5');
+  svgEl.appendChild(bossRing);
+
+  // Center text
+  if (r > 100) {
+    const ct = document.createElementNS('http://www.w3.org/2000/svg','text');
+    ct.setAttribute('x', cx); ct.setAttribute('y', cy);
+    ct.setAttribute('text-anchor','middle'); ct.setAttribute('dominant-baseline','middle');
+    ct.setAttribute('font-family','DM Serif Display, serif');
+    ct.setAttribute('font-size','14'); ct.setAttribute('fill','#B8B0A4');
+    ct.textContent = 'roulette';
+    svgEl.appendChild(ct);
+  }
+
+  // Spokes
+  const numSegsSmall = r > 100 ? 37 : 8;
+  const spoke_r = r > 100 ? numSegs : 8;
+  for (let i = 0; i < spoke_r; i++) {
+    const angle = (i / spoke_r) * 2 * Math.PI;
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', cx + innerR * 0.45 * Math.cos(angle));
+    line.setAttribute('y1', cy + innerR * 0.45 * Math.sin(angle));
+    line.setAttribute('x2', cx + innerR * 0.90 * Math.cos(angle));
+    line.setAttribute('y2', cy + innerR * 0.90 * Math.sin(angle));
+    line.setAttribute('stroke', '#3A3532');
+    line.setAttribute('stroke-width', '1');
+    svgEl.appendChild(line);
+  }
+}
+
+// ============================================================
+// BETTING TABLE BUILDER
+// ============================================================
+function buildBettingTable() {
+  const table = document.getElementById('bet-table');
+  table.innerHTML = '';
+
+  // Numbers arrangement (3 rows of 12)
+  const grid = document.createElement('div');
+  grid.className = 'numbers-grid';
+
+  // Zero
+  const zero = document.createElement('div');
+  zero.className = 'zero-cell';
+  zero.textContent = '0';
+  zero.dataset.bet = 'straight_0';
+  zero.addEventListener('click', () => placeBet('straight_0', 'Directo 0'));
+  grid.appendChild(zero);
+
+  // Rows: top row = 3,6,9,...,36  mid = 2,5,...,35  bot = 1,4,...,34
+  // Standard layout: row 3 (top) = 3,6,...36  etc.
+  const rows = [
+    [3,6,9,12,15,18,21,24,27,30,33,36],
+    [2,5,8,11,14,17,20,23,26,29,32,35],
+    [1,4,7,10,13,16,19,22,25,28,31,34],
+  ];
+
+  rows.forEach(row => {
+    row.forEach(n => {
+      const cell = document.createElement('div');
+      cell.className = `num-cell ${RED_NUMBERS.has(n) ? 'red-n' : 'black-n'}`;
+      cell.id = `cell-${n}`;
+      cell.textContent = n;
+      cell.dataset.bet = `straight_${n}`;
+      cell.addEventListener('click', () => placeBet(`straight_${n}`, `Directo ${n}`));
+      grid.appendChild(cell);
+    });
+  });
+
+  table.appendChild(grid);
+
+  // Column bets (right side - 2:1)
+  const colBets = document.createElement('div');
+  colBets.className = 'column-bets';
+  colBets.innerHTML = `
+    <div class="col-spacer"></div>
+    <div class="col-bet-cell" data-bet="col1" onclick="placeBet('col1','Columna 1 (2:1)')">Col. 1 · 2:1</div>
+    <div class="col-bet-cell" data-bet="col2" onclick="placeBet('col2','Columna 2 (2:1)')">Col. 2 · 2:1</div>
+    <div class="col-bet-cell" data-bet="col3" onclick="placeBet('col3','Columna 3 (2:1)')">Col. 3 · 2:1</div>
+  `;
+  table.appendChild(colBets);
+
+  // Dozen bets
+  const dozenBets = document.createElement('div');
+  dozenBets.className = 'dozen-bets';
+  dozenBets.innerHTML = `
+    <div class="col-spacer"></div>
+    <div class="col-bet-cell" data-bet="dozen1" onclick="placeBet('dozen1','1ª Docena (2:1)')">1–12 · 2:1</div>
+    <div class="col-bet-cell" data-bet="dozen2" onclick="placeBet('dozen2','2ª Docena (2:1)')">13–24 · 2:1</div>
+    <div class="col-bet-cell" data-bet="dozen3" onclick="placeBet('dozen3','3ª Docena (2:1)')">25–36 · 2:1</div>
+  `;
+  table.appendChild(dozenBets);
+
+  // Outside bets
+  const outside = document.createElement('div');
+  outside.className = 'outside-bets-grid';
+  outside.innerHTML = `
+    <div></div>
+    <div class="outside-bet-cell" data-bet="1-18"  onclick="placeBet('1-18','Bajo 1-18')">1-18</div>
+    <div class="outside-bet-cell" data-bet="even"  onclick="placeBet('even','Par')">Par</div>
+    <div class="outside-bet-cell red-o"   data-bet="red"   onclick="placeBet('red','Rojo')">Rojo</div>
+    <div class="outside-bet-cell black-o" data-bet="black" onclick="placeBet('black','Negro')">Negro</div>
+    <div class="outside-bet-cell" data-bet="odd"   onclick="placeBet('odd','Impar')">Impar</div>
+    <div class="outside-bet-cell" data-bet="19-36" onclick="placeBet('19-36','Alto 19-36')">19-36</div>
+  `;
+  table.appendChild(outside);
+
+  updateTableBetIndicators();
+}
+
+// ============================================================
+// CHIP SELECTION
+// ============================================================
+window.selectChip = function(val) {
+  selectedChip = val;
+  document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('selected'));
+  const btn = document.querySelector(`.chip-btn[data-value="${val}"]`);
+  if (btn) btn.classList.add('selected');
+};
+
+// ============================================================
+// BETTING
+// ============================================================
+function placeBet(betKey, label) {
+  if (gamePhase !== 'betting') {
+    toast('Las apuestas están cerradas', 'error');
+    return;
+  }
+
+  let amount = selectedChip === 'max' ? myBalance : selectedChip;
+
+  // Check if enough balance
+  const totalBet = Object.values(currentBets).reduce((a,b) => a+b.amount, 0);
+  if (totalBet + amount > myBalance) {
+    amount = myBalance - totalBet;
+    if (amount <= 0) { toast('No tienes suficientes fichas', 'error'); return; }
+  }
+
+  if (currentBets[betKey]) {
+    currentBets[betKey].amount += amount;
+  } else {
+    currentBets[betKey] = { amount, label };
+  }
+
+  renderBetSummary();
+  updateTableBetIndicators();
+
+  // Sync to Firebase
+  if (!DEMO_MODE) {
+    update(ref(db, `rooms/${roomId}/players/${myId}/bets`), {
+      [betKey]: currentBets[betKey]
+    });
+  }
+}
+
+window.clearBets = function() {
+  if (gamePhase !== 'betting') return;
+  currentBets = {};
+  renderBetSummary();
+  updateTableBetIndicators();
+  if (!DEMO_MODE) set(ref(db, `rooms/${roomId}/players/${myId}/bets`), {});
+};
+
+window.doubleBets = function() {
+  if (gamePhase !== 'betting') return;
+  const total = Object.values(currentBets).reduce((a,b) => a+b.amount, 0);
+  if (total * 2 > myBalance) { toast('No tienes suficientes fichas para doblar', 'error'); return; }
+  Object.keys(currentBets).forEach(k => currentBets[k].amount *= 2);
+  renderBetSummary();
+  updateTableBetIndicators();
+};
+
+function renderBetSummary() {
+  const list = document.getElementById('bet-list');
+  const totalRow = document.getElementById('bet-total-row');
+  const totalAmt = document.getElementById('bet-total-amount');
+  const countEl  = document.getElementById('bet-count');
+
+  const keys = Object.keys(currentBets);
+  countEl.textContent = keys.length;
+
+  if (keys.length === 0) {
+    list.innerHTML = '<div class="bet-empty">Haz click en la mesa para apostar</div>';
+    totalRow.style.display = 'none';
+    return;
+  }
+
+  list.innerHTML = '';
+  let total = 0;
+  keys.forEach(k => {
+    const b = currentBets[k];
+    total += b.amount;
+    const item = document.createElement('div');
+    item.className = 'bet-item';
+    item.innerHTML = `
+      <span class="bet-item-name">${b.label}</span>
+      <span class="bet-item-amount">${fmt(b.amount)}</span>
+    `;
+    item.addEventListener('click', () => removeBet(k));
+    item.title = 'Click para quitar';
+    item.style.cursor = 'pointer';
+    list.appendChild(item);
+  });
+
+  totalRow.style.display = 'flex';
+  totalAmt.textContent = fmt(total);
+}
+
+function removeBet(key) {
+  if (gamePhase !== 'betting') return;
+  delete currentBets[key];
+  renderBetSummary();
+  updateTableBetIndicators();
+}
+
+function updateTableBetIndicators() {
+  // Clear all indicators
+  document.querySelectorAll('.cell-bet-dot').forEach(d => d.remove());
+  document.querySelectorAll('.num-cell, .outside-bet-cell, .col-bet-cell, .zero-cell')
+    .forEach(c => c.classList.remove('has-bet'));
+
+  Object.keys(currentBets).forEach(key => {
+    // Find matching cell
+    const cell = document.querySelector(`[data-bet="${key}"]`);
+    if (cell) {
+      cell.classList.add('has-bet');
+      const dot = document.createElement('div');
+      dot.className = 'cell-bet-dot';
+      cell.appendChild(dot);
+    }
+  });
+}
+
+// ============================================================
+// BETTING PHASE TIMER
+// ============================================================
+function startBettingPhase() {
+  gamePhase = 'betting';
+  updatePhaseUI(1);
+  document.getElementById('spin-status').textContent = 'Realizad vuestras apuestas...';
+  document.getElementById('spin-status').className = 'spin-status';
+  document.getElementById('btn-spin').disabled = false;
+
+  // Timer: 60 seconds to bet
+  if (isHost) startTimer(60, () => {
+    if (gamePhase === 'betting') {
+      toast('¡Tiempo! El host puede girar ahora.', 'info');
+    }
+  });
+}
+
+function startTimer(seconds, cb) {
+  const widget = document.getElementById('timer-widget');
+  const circle = document.getElementById('timer-circle');
+  const numEl  = document.getElementById('timer-number');
+  const circumference = 2 * Math.PI * 18; // r=18
+
+  widget.style.display = 'flex';
+  let remaining = seconds;
+
+  if (bettingTimer) clearInterval(bettingTimer);
+
+  bettingTimer = setInterval(() => {
+    remaining--;
+    numEl.textContent = remaining;
+    const offset = circumference * (1 - remaining / seconds);
+    circle.style.strokeDashoffset = offset;
+
+    if (remaining <= 0) {
+      clearInterval(bettingTimer);
+      widget.style.display = 'none';
+      cb && cb();
+    }
+  }, 1000);
+}
+
+// ============================================================
+// SPIN
+// ============================================================
+window.handleSpin = function() {
+  if (gamePhase !== 'betting') return;
+  if (!isHost && !DEMO_MODE) { toast('Solo el host puede girar la ruleta', 'error'); return; }
+
+  const totalBet = Object.values(currentBets).reduce((a,b) => a+b.amount, 0);
+
+  gamePhase = 'spinning';
+  document.getElementById('btn-spin').disabled = true;
+  document.getElementById('spin-status').textContent = 'Girando...';
+  document.getElementById('spin-status').className = 'spin-status spinning';
+  updatePhaseUI(2);
+
+  // Generate result
+  const result = Math.floor(Math.random() * 37); // 0-36
+
+  if (!DEMO_MODE) {
+    update(ref(db, `rooms/${roomId}`), { phase: 'spinning', result });
+  }
+
+  animateSpin(result);
+};
+
+// ============================================================
+// WHEEL + BALL ANIMATION
+// ============================================================
+async function animateSpin(result) {
+  if (animating) return;
+  animating = true;
+  spinResult = result;
+
+  const wheelSvg = document.getElementById('roulette-wheel-svg');
+  const ballCanvas = document.getElementById('ball-canvas');
+  const bctx = ballCanvas.getContext('2d');
+
+  // Resize canvas
+  const rect = wheelSvg.getBoundingClientRect();
+  ballCanvas.width  = rect.width;
+  ballCanvas.height = rect.height;
+
+  const cx = ballCanvas.width / 2;
+  const cy = ballCanvas.height / 2;
+  const outerR = cx * 0.95;
+
+  // Find the target angle for the result number
+  const numIndex = EUROPEAN_NUMBERS.indexOf(result);
+  const segAngle  = (2 * Math.PI) / 37;
+
+  // Spin duration
+  const SPIN_MS    = 5500;
+  const DECEL_MS   = 2500;
+  const TOTAL_MS   = SPIN_MS + DECEL_MS;
+
+  // Wheel rotations
+  const extraRotations = 6 + Math.random() * 4;
+
+  // We want the wheel to end with the result at the top (pointer)
+  // pointer is at angle 0 (top), so result pocket center should be at -π/2
+  const targetWheelAngle = (extraRotations * 2 * Math.PI) +
+    ((-Math.PI/2) - (numIndex * segAngle + segAngle/2) - wheelAngle);
+
+  const startWheelAngle = wheelAngle;
+  const startTime = performance.now();
+
+  // Ball starts at outer radius, fast
+  let bRadius = outerR * 0.92;
+  let bAngle  = Math.random() * 2 * Math.PI;
+  const bStartSpeed = 0.18;
+
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOut(t) { return t < 0.5 ? 2*t*t : -1+(4-2*t)*t; }
+
+  // Easing for ball radius (moves inward at end)
+  function ballRadiusAt(t) {
+    if (t < 0.6) return outerR * 0.92;
+    const p = (t - 0.6) / 0.4;
+    return outerR * 0.92 - (outerR * 0.92 - outerR * 0.70) * easeInOut(p);
+  }
+
+  function tick(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / TOTAL_MS, 1);
+
+    // Wheel angle
+    const easedT = easeOut(t);
+    const newWheelAngle = startWheelAngle + targetWheelAngle * easedT;
+    wheelAngle = newWheelAngle;
+    wheelSvg.style.transform = `rotate(${newWheelAngle * 180 / Math.PI}deg)`;
+
+    // Ball
+    const ballT = Math.min(elapsed / TOTAL_MS, 1);
+    const ballSpeedNow = bStartSpeed * (1 - easeOut(ballT) * 0.85);
+    const ballRadiusNow = ballRadiusAt(ballT);
+
+    // Ball spins opposite to wheel
+    bAngle -= ballSpeedNow;
+
+    // Draw ball
+    bctx.clearRect(0, 0, ballCanvas.width, ballCanvas.height);
+
+    // Ball shadow
+    const bx = cx + ballRadiusNow * Math.cos(bAngle);
+    const by = cy + ballRadiusNow * Math.sin(bAngle);
+
+    bctx.beginPath();
+    bctx.arc(bx + 2, by + 2, 8, 0, Math.PI*2);
+    bctx.fillStyle = 'rgba(0,0,0,0.3)';
+    bctx.fill();
+
+    // Ball gradient
+    const grad = bctx.createRadialGradient(bx-2, by-3, 1, bx, by, 8);
+    grad.addColorStop(0, '#FFFFFF');
+    grad.addColorStop(0.4, '#F0EDE8');
+    grad.addColorStop(1, '#C0BAB2');
+    bctx.beginPath();
+    bctx.arc(bx, by, 8, 0, Math.PI*2);
+    bctx.fillStyle = grad;
+    bctx.fill();
+
+    if (t < 1) {
+      requestAnimationFrame(tick);
+    } else {
+      // Final snap
+      bctx.clearRect(0, 0, ballCanvas.width, ballCanvas.height);
+      // Place ball in winning pocket
+      const finalPocketAngle = (-Math.PI/2) + (newWheelAngle % (2*Math.PI));
+      const finalBX = cx + outerR * 0.78 * Math.cos(-Math.PI/2);
+      const finalBY = cy + outerR * 0.78 * Math.sin(-Math.PI/2);
+
+      const grad2 = bctx.createRadialGradient(finalBX-2, finalBY-3, 1, finalBX, finalBY, 8);
+      grad2.addColorStop(0, '#FFFFFF');
+      grad2.addColorStop(1, '#C0BAB2');
+      bctx.beginPath();
+      bctx.arc(finalBX, finalBY, 8, 0, Math.PI*2);
+      bctx.fillStyle = grad2;
+      bctx.fill();
+
+      animating = false;
+      onSpinComplete(result);
+    }
+  }
+
+  requestAnimationFrame(tick);
+}
+
+// ============================================================
+// SPIN COMPLETE — CALCULATE WINNINGS
+// ============================================================
+async function onSpinComplete(result) {
+  gamePhase = 'result';
+  updatePhaseUI(3);
+
+  // Show result
+  const color = numColor(result);
+  const resultEl = document.getElementById('result-number');
+  resultEl.textContent = result;
+  resultEl.className   = `result-number ${color}`;
+  resultEl.style.opacity = '1';
+
+  const labels = { red: 'Rojo', black: 'Negro', green: 'Verde' };
+  document.getElementById('result-label').textContent =
+    `${labels[color]} · ${result === 0 ? '0' : (result % 2 === 0 ? 'Par' : 'Impar')}`;
+
+  document.getElementById('spin-status').textContent = `Resultado: ${result}`;
+  document.getElementById('spin-status').className = 'spin-status';
+
+  // History
+  history.unshift(result);
+  if (history.length > 20) history.pop();
+  renderHistory();
+
+  // Highlight winning cell
+  highlightWinner(result);
+
+  // Calculate my winnings
+  const winnings = calculateWinnings(result, currentBets);
+  const totalBet = Object.values(currentBets).reduce((a,b) => a+b.amount, 0);
+  const net = winnings - totalBet;
+
+  myBalance = myBalance - totalBet + winnings;
+
+  // Update players[myId]
+  if (players[myId]) players[myId].balance = myBalance;
+
+  document.getElementById('my-balance').textContent = fmt(myBalance);
+
+  if (!DEMO_MODE) {
+    await update(ref(db, `rooms/${roomId}/players/${myId}`), { balance: myBalance });
+    await update(ref(db, `rooms/${roomId}`), { phase: 'result', lastResult: result });
+  }
+
+  await sleep(1000);
+
+  // Show win/lose overlay if player had bets
+  if (totalBet > 0) {
+    if (winnings > 0) {
+      showWinOverlay(result, winnings, net, color);
+    } else {
+      toast(`Perdiste ${fmt(totalBet)} fichas. Número: ${result}`, 'error');
+    }
+  } else {
+    toast(`Resultado: ${result} (${labels[color]})`, 'info');
+  }
+
+  // Chat announcement
+  addChatSystem(`Número: ${result} ${labels[color]}. ${Object.keys(players).length > 0 ? 'Calculando premios...' : ''}`);
+
+  // Reset after delay
+  await sleep(3000);
+  if (!winnings) nextRound();
+}
+
+function calculateWinnings(result, bets) {
+  let total = 0;
+  const color = numColor(result);
+  const isRed  = color === 'red';
+  const isBlack = color === 'black';
+  const isOdd  = result !== 0 && result % 2 !== 0;
+  const isEven = result !== 0 && result % 2 === 0;
+  const isLow  = result >= 1 && result <= 18;
+  const isHigh = result >= 19 && result <= 36;
+
+  const col1 = [1,4,7,10,13,16,19,22,25,28,31,34];
+  const col2 = [2,5,8,11,14,17,20,23,26,29,32,35];
+  const col3 = [3,6,9,12,15,18,21,24,27,30,33,36];
+
+  Object.entries(bets).forEach(([key, bet]) => {
+    const amt = bet.amount;
+    let payout = 0;
+
+    if (key.startsWith('straight_')) {
+      const n = parseInt(key.split('_')[1]);
+      if (n === result) payout = amt * (35 + 1);
+    } else if (key === 'red'   && isRed)   payout = amt * 2;
+    else if (key === 'black'  && isBlack)  payout = amt * 2;
+    else if (key === 'odd'    && isOdd)    payout = amt * 2;
+    else if (key === 'even'   && isEven)   payout = amt * 2;
+    else if (key === '1-18'   && isLow)    payout = amt * 2;
+    else if (key === '19-36'  && isHigh)   payout = amt * 2;
+    else if (key === 'dozen1' && result >= 1  && result <= 12) payout = amt * 3;
+    else if (key === 'dozen2' && result >= 13 && result <= 24) payout = amt * 3;
+    else if (key === 'dozen3' && result >= 25 && result <= 36) payout = amt * 3;
+    else if (key === 'col1'   && col1.includes(result)) payout = amt * 3;
+    else if (key === 'col2'   && col2.includes(result)) payout = amt * 3;
+    else if (key === 'col3'   && col3.includes(result)) payout = amt * 3;
+
+    total += payout;
+  });
+
+  return total;
+}
+
+function highlightWinner(n) {
+  const cell = document.getElementById(`cell-${n}`);
+  if (cell) {
+    cell.classList.add('winner-highlight');
+    setTimeout(() => cell.classList.remove('winner-highlight'), 3000);
+  }
+}
+
+function renderHistory() {
+  const c = document.getElementById('result-history');
+  c.innerHTML = '';
+  history.slice(0,15).forEach(n => {
+    const chip = document.createElement('div');
+    chip.className = `result-chip ${numColor(n)}`;
+    chip.textContent = n;
+    c.appendChild(chip);
+  });
+}
+
+// ============================================================
+// WIN OVERLAY
+// ============================================================
+function showWinOverlay(result, winnings, net, color) {
+  const overlay = document.getElementById('win-overlay');
+  document.getElementById('win-title').textContent = net >= 0 ? '¡Ganaste!' : 'Empate';
+  document.getElementById('win-subtitle').textContent =
+    `Número ${result} · ${color === 'red' ? 'Rojo' : color === 'black' ? 'Negro' : 'Verde'}`;
+  document.getElementById('win-amount').textContent =
+    `+${fmt(winnings)} fichas`;
+
+  overlay.classList.add('active');
+
+  if (winnings > 0) launchConfetti();
+}
+
+window.closeWinOverlay = function() {
+  document.getElementById('win-overlay').classList.remove('active');
+  nextRound();
+};
+
+function nextRound() {
+  currentBets = {};
+  renderBetSummary();
+  updateTableBetIndicators();
+  gamePhase = 'betting';
+  startBettingPhase();
+
+  if (!DEMO_MODE && isHost) {
+    update(ref(db, `rooms/${roomId}`), { phase: 'betting' });
+  }
+}
+
+// ============================================================
+// PHASE UI
+// ============================================================
+function updatePhaseUI(phase) {
+  for (let i = 1; i <= 3; i++) {
+    const dot  = document.getElementById(`phase-${i}`);
+    const line = document.getElementById(`pline-${i}`);
+
+    dot.classList.remove('active','done');
+    if (line) line.classList.remove('done');
+
+    if (i < phase) {
+      dot.classList.add('done');
+      if (line) line.classList.add('done');
+    } else if (i === phase) {
+      dot.classList.add('active');
+    }
+  }
+}
+
+// ============================================================
+// RENDER ALL
+// ============================================================
+function renderAll() {
+  renderPlayerList();
+  renderTopbarPlayers();
+  renderLeaderboard();
+  document.getElementById('my-balance').textContent = fmt(myBalance);
+}
+
+function renderPlayerList() {
+  const c = document.getElementById('player-list');
+  c.innerHTML = '';
+  Object.entries(players).forEach(([id, p]) => {
+    const row = document.createElement('div');
+    row.className = `player-row ${id === myId ? 'you-row' : ''}`;
+    row.innerHTML = `
+      <div class="player-row-avatar" style="background:${p.color}">${initials(p.name)}</div>
+      <div class="player-row-info">
+        <div class="player-row-name">${p.name}${id === myId ? ' (tú)' : ''}</div>
+        <div class="player-row-balance">${fmt(p.balance)} fichas</div>
+      </div>
+      ${p.isHost ? '<span class="player-row-badge badge-host">host</span>' : ''}
+    `;
+    c.appendChild(row);
+  });
+}
+
+function renderTopbarPlayers() {
+  const c = document.getElementById('topbar-players');
+  c.innerHTML = '';
+  Object.entries(players).forEach(([id, p]) => {
+    const av = document.createElement('div');
+    av.className = `player-avatar ${id === myId ? 'you' : ''} ${p.isHost ? 'host' : ''}`;
+    av.style.background = p.color;
+    av.title = p.name;
+    av.textContent = initials(p.name);
+    c.appendChild(av);
+  });
+}
+
+function renderLeaderboard() {
+  const c = document.getElementById('leaderboard');
+  c.innerHTML = '';
+  const sorted = Object.entries(players).sort(([,a],[,b]) => b.balance - a.balance);
+  const ranks = ['gold','silver','bronze'];
+  const medals = ['①','②','③'];
+
+  sorted.forEach(([id, p], i) => {
+    const row = document.createElement('div');
+    row.className = 'leader-row';
+    row.innerHTML = `
+      <div class="leader-rank ${ranks[i] || ''}">${medals[i] || (i+1)}</div>
+      <div class="leader-avatar-sm" style="background:${p.color}">${initials(p.name)}</div>
+      <div class="leader-name">${p.name}${id === myId ? ' ★' : ''}</div>
+      <div class="leader-balance">${fmt(p.balance)}</div>
+    `;
+    c.appendChild(row);
+  });
+}
+
+// ============================================================
+// CHAT
+// ============================================================
+function addChatSystem(text) {
+  appendChatMsg(null, text, true);
+  if (!DEMO_MODE) {
+    push(ref(db, `rooms/${roomId}/chat`), { author: 'sistema', text, system: true, ts: Date.now() });
+  }
+}
+
+window.sendChatMessage = function() {
+  const input = document.getElementById('chat-input');
+  const text  = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  appendChatMsg(myName, text, false);
+
+  if (!DEMO_MODE) {
+    push(ref(db, `rooms/${roomId}/chat`), { author: myName, text, system: false, ts: Date.now() });
+  }
+};
+
+function appendChatMsg(author, text, system) {
+  const c = document.getElementById('chat-messages');
+  const msg = document.createElement('div');
+  msg.className = `chat-msg${system ? ' system' : ''}`;
+  if (system) {
+    msg.textContent = text;
+  } else {
+    msg.innerHTML = `<span class="chat-msg-author" style="color:${avatarColor(author)};filter:brightness(0.6)">${author}:</span> ${text}`;
+  }
+  c.appendChild(msg);
+  c.scrollTop = c.scrollHeight;
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+
+  const colors = ['#F2C4C4','#C4D9C4','#C4D4E8','#E8D9C4','#D8C4E8','#C4E8D9','#F7F3EE'];
+  const particles = Array.from({length: 150}, () => ({
+    x: Math.random() * canvas.width,
+    y: -20,
+    vx: (Math.random() - 0.5) * 4,
+    vy: 2 + Math.random() * 4,
+    r: 4 + Math.random() * 6,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rotation: Math.random() * 360,
+    rSpeed: (Math.random() - 0.5) * 8,
+    shape: Math.random() > 0.5 ? 'rect' : 'circle',
+  }));
+
+  let frame = 0;
+  function drawConfetti() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.05;
+      p.rotation += p.rSpeed;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'circle') {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI*2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+      }
+      ctx.restore();
+    });
+
+    frame++;
+    if (frame < 200) requestAnimationFrame(drawConfetti);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  requestAnimationFrame(drawConfetti);
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+window.copyRoomId = function() {
+  navigator.clipboard.writeText(roomId).then(() => toast('Código copiado al portapapeles', 'success'));
+};
+
+window.copyRoomLink = function() {
+  const url = `${location.origin}${location.pathname}?room=${roomId}`;
+  navigator.clipboard.writeText(url).then(() => toast('Link copiado al portapapeles', 'success'));
+};
+
+window.leaveRoom = function() {
+  if (!confirm('¿Seguro que quieres salir de la sala?')) return;
+  if (!DEMO_MODE && roomRef) off(roomRef);
+  roomId = null;
+  myId   = null;
+  players = {};
+  currentBets = {};
+  history = [];
+  showScreen('screen-lobby');
+};
+
+// Check URL params for room joining
+const params = new URLSearchParams(location.search);
+if (params.get('room')) {
+  document.getElementById('join-code').value = params.get('room');
+  openJoinModal();
+}
+
+// On init, check demo mode
+if (DEMO_MODE) {
+  // Add welcome message
+  document.addEventListener('DOMContentLoaded', () => {
+    // small banner
+  });
+}
+
+// Keyboard shortcut: Space to spin
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && gamePhase === 'betting' && e.target.tagName !== 'INPUT') {
+    e.preventDefault();
+    handleSpin();
+  }
+});
+
+// ============================================================
+// DEMO: Simulate other players joining
+// ============================================================
+function simulateDemoPlayers() {
+  const demoPlayers = [
+    { name: 'Elena', color: avatarColor('Elena') },
+    { name: 'Marco', color: avatarColor('Marco') },
+  ];
+
+  demoPlayers.forEach((p, i) => {
+    setTimeout(() => {
+      const id = uid();
+      players[id] = { ...p, balance: 1000, bets: {}, isHost: false };
+      addChatSystem(`${p.name} se ha unido a la sala.`);
+      renderAll();
+      renderWaitingPlayers && renderWaitingPlayers();
+    }, (i+1) * 1500);
+  });
+}
+
+// Export to window for demo
+window._simulatePlayers = simulateDemoPlayers;
+
+</script>
+
+<!-- Demo helper script -->
+<script>
+// Make waiting wheel look nice
+window.addEventListener('DOMContentLoaded', () => {
+  // If someone navigates directly to the room URL with ?demo
+  const params = new URLSearchParams(location.search);
+  if (params.get('demo')) {
+    setTimeout(() => {
+      document.getElementById('create-name').value = 'Jugador';
+      window.createRoom && createRoom();
+    }, 500);
+  }
+});
+
+// Global resize handler for ball canvas
+window.addEventListener('resize', () => {
+  const svg = document.getElementById('roulette-wheel-svg');
+  const canvas = document.getElementById('ball-canvas');
+  if (svg && canvas) {
+    const rect = svg.getBoundingClientRect();
+    canvas.width  = rect.width;
+    canvas.height = rect.height;
+  }
+  const cc = document.getElementById('confetti-canvas');
+  if (cc) {
+    cc.width  = window.innerWidth;
+    cc.height = window.innerHeight;
+  }
+});
+</script>
+
+</body>
+</html>
